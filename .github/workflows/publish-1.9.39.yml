@@ -1,0 +1,25 @@
+name: Publish 1.9.39
+on:
+  push:
+    branches: [publish-1.9.39]
+    paths: [version.json]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the two public files and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          jq -e '.version=="1.9.39" and (.sha256|test("^[A-Fa-f0-9]{64}$"))' version.json
+          printf '%s  Zames-Setup.exe\n' "$(jq -r .sha256 version.json)" | sha256sum --check
+          jq -r '.notes' version.json > "$RUNNER_TEMP/notes.md"
+          gh release create v1.9.39 Zames-Setup.exe version.json --title 'Замес в Сертолово 1.9.39' --notes-file "$RUNNER_TEMP/notes.md" --target main --latest
+          gh release view v1.9.39 --json assets,tagName

@@ -18,8 +18,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          cat payload/part-* > Zames-Setup.exe
+          test "$(stat -c %s Zames-Setup.exe)" = 16691712
+          test "$(sha256sum Zames-Setup.exe | cut -d' ' -f1)" = "c83c03f4df7d5c3edc4b99f5906319c2e7bd92354a8a0219b1c399d9f29c2919"
           jq -e '.version=="1.9.39" and (.sha256|test("^[A-Fa-f0-9]{64}$"))' version.json
           printf '%s  Zames-Setup.exe\n' "$(jq -r .sha256 version.json)" | sha256sum --check
           jq -r '.notes' version.json > "$RUNNER_TEMP/notes.md"
           gh release create v1.9.39 Zames-Setup.exe version.json --title 'Замес в Сертолово 1.9.39' --notes-file "$RUNNER_TEMP/notes.md" --target main --latest
           gh release view v1.9.39 --json assets,tagName
+          mkdir check
+          gh release download v1.9.39 --dir check
+          cmp version.json check/version.json
+          cmp Zames-Setup.exe check/Zames-Setup.exe
+          test "$(gh release view --json tagName --jq .tagName)" = v1.9.39
+          echo "Verified release 1.9.39 and both downloads"
